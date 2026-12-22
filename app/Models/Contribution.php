@@ -6,5 +6,31 @@ use Illuminate\Database\Eloquent\Model;
 
 class Contribution extends Model
 {
-    //
+    protected $fillable = [
+        'chama_id',
+        'user_id',
+        'amount',
+        'fine_amount',
+        'mpesa_code',
+        'status',
+        'paid_at',
+
+    ];
+    
+    protected $casts = [
+        'paid_at' => 'datatime',
+
+    ];
+    
+    public function chama(): BelongsTo
+    {
+        return $this->belongsTo(Chama::class);
+
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+
+    }
 }
