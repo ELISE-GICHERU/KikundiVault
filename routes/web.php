@@ -1,20 +1,62 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use Illuminate\Support\Facades\Route;
+namespace App\Http\Controllers;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+use App\Models\Chama;
+use App\Models\ChamaMember;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+class ChamaController extends Controller
+{
+    public function index()
+    {
+        $chamas = Chama::whereHas('members', function ($query) {
+            $query->where('user_id', Auth::id());
+        })->withCount('members')->latest()->get();
 
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
+        return view(, compact('chamas'));
 
-require __DIR__.'/auth.php';
+        }
+
+        public function create()
+        {
+            return view('chamas.create');
+
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' =>'required|string|max:255',
+            'description' => 'nullable|string',
+            'conribution_amount' => 'required|numeric|min:50',
+            'frequency' => 'required|in:weekly,monthly',
+        ]); 
+        
+        $chama = Chama::create([
+            ...$validated,
+            'created_by' => Auth::id(),
+
+        ]);
+        ChamaMember::create([
+            'chama_id' => $chama->id,
+            'user_id'  => Auth::id(),
+            'role'     => 'chairperson',
+            'payout_order' => 1,
+            'status' => 'active',
+
+        ]);
+
+        return redirect()->route('chamas.show', $chama)
+           ->with('success', 'Chama creted successfully!');
+
+    }
+
+    public function show(Chama $chama)
+    {
+        $chama->load(['members.user', 'contributions.user', 'loans.user']);
+
+        return view('chamas.show', compact('chama'));
+    }
+}
