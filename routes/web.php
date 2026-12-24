@@ -1,62 +1,32 @@
 <?php
 
-namespace App\Http\Controllers;
+use App\Http\Controllers\ChamaController;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Route;
 
-use App\Models\Chama;
-use App\Models\ChamaMember;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+Route::get('/', function () {
+    return view('welcome');
 
-class ChamaController extends Controller
-{
-    public function index()
-    {
-        $chamas = Chama::whereHas('members', function ($query) {
-            $query->where('user_id', Auth::id());
-        })->withCount('members')->latest()->get();
+});
 
-        return view(, compact('chamas'));
+Route::get('/dashboard', function () {
+    return redirect()->route('chamas.index');
+})->middleware(['auth', 'verified'])->name('dashboard');
 
-        }
+Route::middleware('auth')->group(function () {
+    Route::resource('chamas', ChamaController::class)->only([
+        'index', 'create', 'store', 'show'
 
-        public function create()
-        {
-            return view('chamas.create');
+    ]);
 
-    }
+    Route::post('/chamas/{chama}/members', [ChamaController::class, 'addMember'])->name('chamas.members.store');
+    Route::post('/chamas/{chama}/contributions', [ChamaController::class, 'storeContribution'])->name('chamas.contributions.store');
+    Route::patch('/contributions/{contribution}/verify', [ChamaController::class, 'verifyContribution'])->name('contributions.verify');
 
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'name' =>'required|string|max:255',
-            'description' => 'nullable|string',
-            'conribution_amount' => 'required|numeric|min:50',
-            'frequency' => 'required|in:weekly,monthly',
-        ]); 
-        
-        $chama = Chama::create([
-            ...$validated,
-            'created_by' => Auth::id(),
+    
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
 
-        ]);
-        ChamaMember::create([
-            'chama_id' => $chama->id,
-            'user_id'  => Auth::id(),
-            'role'     => 'chairperson',
-            'payout_order' => 1,
-            'status' => 'active',
-
-        ]);
-
-        return redirect()->route('chamas.show', $chama)
-           ->with('success', 'Chama creted successfully!');
-
-    }
-
-    public function show(Chama $chama)
-    {
-        $chama->load(['members.user', 'contributions.user', 'loans.user']);
-
-        return view('chamas.show', compact('chama'));
-    }
-}
+require __DIR__.'/auth.php';
