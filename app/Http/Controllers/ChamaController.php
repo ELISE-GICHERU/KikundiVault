@@ -149,7 +149,7 @@ class ChamaController extends Controller
 
         Loan::create([
             'chama_id' => $chama->id,
-            'user_id'  => Auth::;id(),
+            'user_id'  => Auth::id(),
             'principal_amount' =>$validated[ 'principal_amount'],
             'interest_rate' => $interestRate,
             'total_repayable' => $totalRepayable,
