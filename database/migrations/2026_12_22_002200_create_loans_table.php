@@ -11,13 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('chamas', function (Blueprint $table) {
+        Schema::create('loans', function (Blueprint $table) {
             $table->id();
             $table->foreignId('chama_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->decimal('principal_amount', 10,2);
             $table->decimal('interest_rate', 5, 2)->default(10.00);
-            $able->decimal('total_repayable', 10, 2);
+            $table->decimal('total_repayable', 10, 2);
             $table->date('due_date');
             $table->enum('status', ['pending', 'approved', 'repaid'])->default('pending');
             $table->timestamps();

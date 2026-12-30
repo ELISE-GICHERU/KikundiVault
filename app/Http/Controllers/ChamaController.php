@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 use App\Models\Chama;
 use App\Models\ChamaMember;
 use App\Models\Contribution;
+use App\Models\Loan;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,7 +35,7 @@ class ChamaController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'contribution_amount' => 'required|number|min:50',
+            'contribution_amount' => 'required|numeric|min:50',
             'frequency' => 'required|in:weekly,monthly',
 
         ]);
@@ -61,9 +62,11 @@ class ChamaController extends Controller
 
     public function show(Chama $chama)
     {
-        $chama->load(['member.user', 'contributions.user', 'loan.user']);
+        $chama->load(['members.user', 'contributions.user', 'loans.user']);
 
         return view('chamas.show', compact('chama'));
+
+    }
 
     public function addMember(Request $request, Chama $chama)
     {
@@ -97,7 +100,7 @@ class ChamaController extends Controller
 
     public function storeContribution(Request $request, Chama $chama)
     {
-        $validated= $request->validated([
+        $validated= $request->validate([
             'amount' => 'required|numeric|min:50',
             'mpesa_code' => 'required|string|max:20',
         ]);
@@ -122,5 +125,48 @@ class ChamaController extends Controller
         return back()->with('success', 'Contribution verified and added to the Total Verified Pot!');
 
     }
-  
+
+    public function storeLoan(Request $request, Chama $chama)
+    {
+        $validated = $request->validate([
+            'principal_amount' => 'required|numeric|min:100',
+            'due_date' => 'required|date|after:today',
+
+        ]);
+
+        $verifiedPot = $chama->contributions()->where('status', 'verified')->sum('amount');
+
+        if ($validated['principal_amount'] > $verifiedPot) {
+            return back()->withErrors([
+                'principal_amount' => 'Loan amount cannot exceed the Total Verified Pot (KES ' . number_format($verifiedPot, 2) . ').'
+
+            ]);
+
+        }
+
+        $interestRate = 10.00;
+        $totalRepayable = $validated['principal_amount'] * (1 +($interestRate / 100));
+
+        Loan::create([
+            'chama_id' => $chama->id,
+            'user_id'  => Auth::;id(),
+            'principal_amount' =>$validated[ 'principal_amount'],
+            'interest_rate' => $interestRate,
+            'total_repayable' => $totalRepayable,
+            'due_date' => $validated['due_date'],
+            'status' => 'pending',
+
+        ]);
+
+        return back()->with('success', 'Loan approved for disbursement!');
+
+    }
+
+    public function repayloan(Loan $loan)
+    {
+        $loan->update(['status' => 'repaid']);
+
+        return back()->with('success', 'loan marked as fully repaid!');
+    }
+
 }

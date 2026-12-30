@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Contribution extends Model
 {
@@ -18,7 +19,7 @@ class Contribution extends Model
     ];
     
     protected $casts = [
-        'paid_at' => 'datatime',
+        'paid_at' => 'datetime',
 
     ];
     
