@@ -167,8 +167,11 @@
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="text-gray-400 text-xs">Confirmed</span>
+                                             <span class="text-yellow-600 text-xs">Awaiting Treasurer</span>
                                         @endif
+                                      @else
+                                            <span class="text-gray-400 text-xs">Confirmed</span>
+                                      @endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -260,11 +263,11 @@
             </div>
         </div>
         <div class="grid grid-cols-1 {{ $isChair ? 'md:grid-cols-3' : '' }} gap-6">
-            @if($ischair)
+            @if($isChair)
                 <div class="bg-white p-6 rounded-lg shadow-sm">
                     <h3 class="text-lg font-semibold text-gray-800 mb-1">Disburse Rotational Payout</h3>
                     <p class="text-xs text-gray-500 mb-3">Record a Merry-Go-Round payout y turn order.</p>
-                    <form method="POST" action="{{ route('chamas.payouts.store' $chama) }}" class="space-y-3">
+                    <form method="POST" action="{{ route('chamas.payouts.store', $chama) }}" class="space-y-3">
                         @csrf 
                         <div>
                             <label class="block text-sm font-medium text-gray-700">Recipient Member</label>
