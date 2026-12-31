@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/chamas/{chama}/loans', [ChamaController::class, 'storeLoan'])->name('chamas.loans.store');
     Route::patch('/loans/{loan}/approve', [ChamaController::class, 'approveLoan'])->name('loans.approve');
     Route::patch('/loans/{loan}/repay', [ChamaController::class,'repayLoan'])->name('loans.repay');
+    Route::post('/chamas/{chama}/payouts', [ChamaController::class, 'storePayout'])->name('chamas.payouts.store');
     
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -63,13 +63,28 @@ class ChamaController extends Controller
     public function show(Chama $chama)
     {
         $chama->load(['members.user', 'contributions.user', 'loans.user']);
+        $currentMember = $chama->members->firstWhere('user_id', Auth::id());
 
-        return view('chamas.show', compact('chama'));
+        return view('chamas.show', compact('chama','currentMember'));
 
+    }
+
+    private function authorizeOfficial(Chama $chama, array $roles = ['chairperson', 'treasurer'])
+    {
+        $isOfficial = $chama->members()
+             ->where('user_id', Auth::id())
+             ->whereIn('role', $roles)
+             ->exists();
+
+             if (! $isOfficial) {
+                abort(403, 'Unauthoried: Only Chama officials ca perform this action.');
+             }
     }
 
     public function addMember(Request $request, Chama $chama)
     {
+        $this->authorizeOfficial($chama, ['chairperson']);
+
         $request->validate([
             'email' =>'required|email|exists:users,email',
             'role'  =>'required|in:treasurer, member',
@@ -120,6 +135,8 @@ class ChamaController extends Controller
 
     public function verifyContribution(Contribution $contribution)
     {
+        $this->authorizeOfficial($contribution->chama, ['chairperson', 'treasurer']);
+
         $contribution->update(['status' => 'verified']);
 
         return back()->with('success', 'Contribution verified and added to the Total Verified Pot!');
@@ -158,12 +175,23 @@ class ChamaController extends Controller
 
         ]);
 
-        return back()->with('success', 'Loan approved for disbursement!');
+        return back()->with('success', 'Loan request submitted!');
 
     }
 
-    public function repayloan(Loan $loan)
+    public function approveLoan(loan $loan)
+    { 
+        $this->authorizeOfficial($loan->chama, ['chairperson']);
+
+        $loan->update(['status' => 'approved']);
+
+        return back()->with('success', 'Loan approved for disbursement!');
+    }
+
+    public function repayLoan(Loan $loan)
     {
+        $this->authorizeOfficial($loan->chama, ['chairperson', 'treasurer']);
+
         $loan->update(['status' => 'repaid']);
 
         return back()->with('success', 'loan marked as fully repaid!');

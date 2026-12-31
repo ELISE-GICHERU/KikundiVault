@@ -39,4 +39,10 @@ class Chama extends Model
     {
         return $this->hasMany(Loan::class);
     }
+
+    public function payouts():HasMany
+    {
+    return $this->hasMany(Payout::class);
+    }
+
 }

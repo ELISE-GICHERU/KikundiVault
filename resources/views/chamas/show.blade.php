@@ -26,6 +26,11 @@
                 </div>
              @endif
 
+             @php 
+                $isChair = $currentMember && $currentMember->role === 'chairperson';
+                $isOfficial = $currentMember && in_array($currentMember->role, ['chairperson', 'treasurer']);
+            @endphp
+
              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div class="bg-white p-6 rounded-lg shadow-sm">
                     <p class="text-sm text-gray-500">Target Contribution</p>
@@ -34,9 +39,12 @@
                 </div>
 
                 <div class="bg-white p-6 rounded-lg shadow-sm">
-                    <p class="text-sm text-gray-500">Total Verified Pot</p>
+                    <p class="text-sm text-gray-500">Available Pot Balance</p>
                     <p class="text-2xl font-bold text-green-600 mt-1">
-                        KES {{ number_format($chama->contributions->where('status', 'verified')->sum('amount'), 2) }}
+                        KES {{ number_format($chama->contributions->where('status', 'verified')->sum('amount') - $chama->payouts->sum('amount'), 2) }}
+                    </p>
+                    <p class="text-xs text-gray-400 mt-1">
+                        Total Disbursed: KES {{ number_format($chama->where('status','verified')->sum('amount') - $chama->payouts->sum('amount'), 2) }}
                     </p>
                 </div>
             </div>
@@ -149,6 +157,8 @@
                                     </td>
                                     <td class="px-4 py-2">
                                         @if($contribution->status === 'pending')
+                                        @if($isOfficial)
+
                                             <form method="POST" action="{{ route('contributions.verify', $contribution) }}">
                                                 @csrf 
                                                 @method('PATCH')
@@ -249,6 +259,69 @@
                 @endif
             </div>
         </div>
+        <div class="grid grid-cols-1 {{ $isChair ? 'md:grid-cols-3' : '' }} gap-6">
+            @if($ischair)
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-1">Disburse Rotational Payout</h3>
+                    <p class="text-xs text-gray-500 mb-3">Record a Merry-Go-Round payout y turn order.</p>
+                    <form method="POST" action="{{ route('chamas.payouts.store' $chama) }}" class="space-y-3">
+                        @csrf 
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Recipient Member</label>
+                            <select name="user_id" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                                @foreach($chama->members->sortBy('payout_order') as $member)
+                                    <option value="{{ $member->user_id }}">
+                                        #{{ $member->payout_order }} _ {{ $member->user->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Payout Amount (KES)</label>
+                            <input type="number" step="0.01" name="amount" value="{{ $chama->contribution_amount }}" required
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Cycle Number</label>
+                            <input type="number" name="cycle_number" value="1" min="1" required
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                        </div>
+                        <button type="submit" class="bg-purple-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-purle-700">
+                            Record Payout
+                        </button>
+                    </form>
+                </div>
+            @endif
+
+            <div class="{{ $isChair ? 'md:col-span-2' : '' }} bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Merry-Go-Round Payout History</h3>
+                @if($chama->payouts->isEmpty())
+                   <p class="text-sm text-gray--500">No rotational payouts disbursed yet.</p>
+                @else
+                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-2 text-left font-medium text-gray-500">Cycle</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-500">Recipient</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-500">Amount Paid</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-500">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            @foreach($chama->payouts->sortByDesc('paid_at') as $payout)
+                                <tr>
+                                    <td class="px-4 py-2 font-semibold">Cycle #{{ $payout->cycle_number }}</td>
+                                    <td class="px-4 py-2">{{ $payout->user->name }}</td>
+                                    <td class="px-4 py-2 font-semibold text-purple-700">KES {{ number_format($payout->amount, 2) }}</td>
+                                    <td class="px-4 py-2">{{ $payout->paid_at ? $payout->paid_at->format('d M Y') : '-' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+        </div>
+
     </div>
   </div>
 </x-app-layout>
